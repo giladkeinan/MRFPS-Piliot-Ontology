@@ -13,6 +13,7 @@
   const id = s => `<bdi class="id">${esc(s)}</bdi>`;
   const code = s => `<code>${esc(s)}</code>`;
   const link = (href, text) => `<a href="#${href}">${text}</a>`;
+  const enumLink = (key, text) => `<a href="#/enums?row=${encodeURIComponent(key)}" title="קפיצה למילון הערכים של השדה">${text}</a>`;
   const entLink = name => byId[name] ? link(`/e/${name}`, id(name)) : id(name);
   const table = (caption, head, rows) => `
     <div class="table-wrap"><table>
@@ -151,7 +152,7 @@
     if (f.pattern) r.push(`תבנית ${code(f.pattern)}`);
     if (f.max) r.push(`עד ${f.max} תווים`);
     if (f.min !== undefined) r.push(`שלם ≥ ${f.min}`);
-    if (f.enum) r.push(`${link('/enums', 'enum')}`);
+    if (f.enum) r.push(enumLink(f.enum, 'enum'));
     if (f.from) r.push(`מתוך ${entLink(f.from)}`);
     if (f.hint) r.push(esc(f.hint));
     return r.join(' · ') || '—';
@@ -165,7 +166,7 @@
       <tr${hl && hl === f.name ? ' class="hit" id="hl"' : ''}>
         <th scope="row">${id(f.name)}</th><td>${id(f.type)}</td>
         <td>${f.req === 'מפתח' ? '<span class="badge key">מפתח</span>' : esc(f.req)}</td>
-        <td>${esc(f.values)}</td><td>${esc(f.example)}</td><td>${esc(f.meaning)}</td>
+        <td>${f.form && f.form.enum && /מילוני ערכים/.test(f.values) ? enumLink(f.form.enum, esc(f.values)) : esc(f.values)}</td><td>${esc(f.example)}</td><td>${esc(f.meaning)}</td>
       </tr>`);
     const relRows = rels.map(r => {
       const out = r.from === name;
@@ -246,8 +247,8 @@
       ${pager('/planned')}`;
   }
 
-  function pageEnums() {
-    const rows = D.enumTable.map(r => `<tr><th scope="row">${id(r.field)}</th><td>${id(r.inGraph)}</td><td>${id(r.inDocs)}</td><td>${esc(r.recommended)}</td></tr>`);
+  function pageEnums(row) {
+    const rows = D.enumTable.map(r => `<tr${row && r.key === row ? ' class="hit" id="hl"' : ''}><th scope="row">${id(r.field)}</th><td>${id(r.inGraph)}</td><td>${id(r.inDocs)}</td><td>${esc(r.recommended)}</td></tr>`);
     return `
       <h1>מילוני ערכים</h1>
       <p class="lead">כל שדה שמסומן enum מוצג בממשק כרשימה נפתחת, ולא כתיבה חופשית. כך מונעים איות שונה לאותו ערך.</p>
@@ -516,7 +517,7 @@
     else if (path.startsWith('/e/')) { const n = path.slice(3); html = pageEntity(n, params.get('hl')); title = byId[n] ? `${byId[n].he} (${n})` : 'לא נמצא'; }
     else if (path === '/relations') { html = pageRelations(); title = 'קשרים'; }
     else if (path === '/planned') { html = pagePlanned(); title = 'ישויות ושדות מתוכננים'; }
-    else if (path === '/enums') { html = pageEnums(); title = 'מילוני ערכים'; }
+    else if (path === '/enums') { html = pageEnums(params.get('row')); title = 'מילוני ערכים'; }
     else if (path === '/templates') { html = pageTemplates(); title = 'תבניות יצירה ועדכון'; }
     else if (path === '/rules') { html = pageRules(); title = 'כללי תקינות ופערים'; }
     else if (path.startsWith('/search/')) { const q = path.slice(8); html = pageSearch(q); title = `חיפוש: ${q}`; document.getElementById('search-input').value = q; }
