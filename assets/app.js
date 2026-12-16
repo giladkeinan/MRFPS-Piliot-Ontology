@@ -7,6 +7,12 @@
   const main = document.getElementById('main');
   const nav = document.getElementById('site-nav');
   const byId = Object.fromEntries(D.entities.map(e => [e.id, e]));
+  /* "הצג בגרף": גרף הפיילוט האינטראקטיבי. #node=<מזהה> פותח צומת, #type=<תווית> מסמן את כל הצמתים מהסוג.
+     הרשימות כאן הן הצמתים והסוגים שבגרף (מתוך neo4j-graph-enrich/build_enrich.py). */
+  const GRAPH_URL = 'graph/';
+  const GRAPH_TYPES = new Set(["OrganizationalPurpose", "MissionTemplate", "Mission", "MissionCondition", "MissionConstraint", "PerformanceCriterion", "Finding", "MissionObjective", "CriticalTask"]);
+  const GRAPH_IDS = new Set(["CON-DURATION-14D", "CON-GEO-2KM", "CTR-AUTH-SPLIT", "CTR-PRIVACY-DATA", "FND-LOC01-01", "FND-LOC01-02", "FND-NAT01-01", "FND-NAT01-02", "FND-NAT01-03", "FND-NAT02-01", "FND-NAT02-02", "FND-NAT03-01", "MIS-EVAC-LOC-01", "MIS-EVAC-NAT-01", "MIS-EVAC-NAT-02", "MIS-EVAC-NAT-03", "OBJ-01", "OBJ-02", "OBJ-03", "OBJ-04", "OBJ-05", "OBJ-06", "PCR-EVAC-TIME", "PCR-NAT-CAPACITY", "PUR-001", "TPL-MIS-EVAC-001", "TSK-01", "TSK-02", "TSK-03", "TSK-04", "TSK-05", "TSK-06", "TSK-07", "TSK-08", "TSK-09", "TSK-10", "TSK-11", "TSK-12"]);
+  const graphLink = (hash, text) => `<a class="graph-link" href="${GRAPH_URL}#${hash}" target="_blank" rel="noopener" title="פתיחה בגרף האינטראקטיבי, בכרטיסייה חדשה">${text} ↗</a>`;
 
   /* ---------------- עזרים ---------------- */
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +179,7 @@
       const other = out ? r.to : r.from;
       return `<tr><th scope="row">${id(r.type)}</th><td>${out ? 'יוצא ←' : 'נכנס →'}</td><td>${entLink(other)}</td><td>${esc(r.card)}</td><td>${r.count}</td><td>${esc(r.meaning)}</td></tr>`;
     });
-    const instRows = e.instances.map(i => `<tr><th scope="row">${id(i.id)}</th><td>${esc(i.name)}</td>${e.instances.some(x => x.extra) ? `<td>${i.extra ? id(i.extra) : ''}</td>` : ''}</tr>`);
+    const instRows = e.instances.map(i => `<tr><th scope="row">${id(i.id)}</th><td>${esc(i.name)}</td>${e.instances.some(x => x.extra) ? `<td>${i.extra ? id(i.extra) : ''}</td>` : ''}<td>${GRAPH_IDS.has(i.id) ? graphLink('node=' + encodeURIComponent(i.id), 'הצג בגרף') : ''}</td></tr>`);
     const formRows = e.fields.map(f => {
       const fm = f.form;
       if (fm.control === 'system') return `<tr><th scope="row">${id(f.name)}</th><td>${esc(fm.label)}</td><td>${CONTROL_HE.system}</td><td>מערכת</td><td>🔒 נעול</td><td>נקבע בשרת</td></tr>`;
@@ -202,7 +208,8 @@
       ${table(`הקשרים של ${esc(e.id)}`, ['קשר', 'כיוון', 'ישות אחרת', 'עוצמה', 'בגרף', 'משמעות'], relRows)}
 
       <h2 id="instances">צמתים בגרף (${e.instances.length})</h2>
-      ${table(`צמתי ${esc(e.id)} שקיימים היום`, e.instances.some(x => x.extra) ? ['מזהה', 'שם / תיאור', 'פרטים'] : ['מזהה', 'שם / תיאור'], instRows)}
+      ${GRAPH_TYPES.has(e.id) ? `<p>${graphLink('type=' + e.id, 'הצג את כל הצמתים מסוג זה בגרף')}</p>` : ''}
+      ${table(`צמתי ${esc(e.id)} שקיימים היום`, e.instances.some(x => x.extra) ? ['מזהה', 'שם / תיאור', 'פרטים', 'בגרף'] : ['מזהה', 'שם / תיאור', 'בגרף'], instRows)}
 
       <h2 id="form">תבנית הטופס</h2>
       <p>איך כל שדה מוצג בממשק. ● = חובה ביצירה, ○ = רשות. 🔒 = לא ניתן לשינוי בעדכון.</p>
